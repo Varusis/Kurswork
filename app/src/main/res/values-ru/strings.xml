@@ -1,21 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Weather App</string>
+    <string name="app_name">Погода</string>
     <string name="title_world_weather">Погода в мире</string>
     <string name="forecast_24h">Прогноз на 24 часа</string>
     <string name="current_temp">Сейчас: %1$.1f°C</string>
+    <string name="search_city_label">Название города (минимум 3 символа)</string>
+    <string name="loading">Загрузка...</string>
     <string name="precipitation_label">💧 %1$d%%</string>
     <string name="back_button">Назад</string>
-
-    <string-array name="city_list">
-        <item>Москва</item>
-        <item>Лондон</item>
-        <item>Нью-Йорк</item>
-        <item>Токио</item>
-        <item>Париж</item>
-        <item>Берлин</item>
-        <item>Дубай</item>
-        <item>Рим</item>
-        <item>Стамбул</item>
-    </string-array>
 </resources>

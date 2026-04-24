@@ -16,16 +16,15 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val container = AppContainer()
 
-        val apiCities = listOf("Moscow", "London", "New York", "Tokyo", "Paris", "Berlin", "Dubai", "Rome", "Istanbul")
-
         setContent {
             MaterialTheme {
                 val factory = viewModelFactory {
-                    initializer { WeatherViewModel(container.repository, apiCities) }
+                    initializer { WeatherViewModel(container.repository, emptyList()) }
                 }
                 val vm: WeatherViewModel = viewModel(factory = factory)
 
                 LaunchedEffect(Unit) { vm.loadAllWeather() }
+
                 WeatherAppNavigation(vm)
             }
         }

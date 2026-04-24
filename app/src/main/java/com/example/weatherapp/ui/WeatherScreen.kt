@@ -1,26 +1,23 @@
 package com.example.weatherapp.ui
 
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringArrayResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.PopupProperties
 import androidx.navigation.NavType
 import androidx.navigation.compose.*
 import androidx.navigation.navArgument
@@ -29,22 +26,17 @@ import com.example.weatherapp.R
 @Composable
 fun WeatherAppNavigation(viewModel: WeatherViewModel) {
     val navController = rememberNavController()
-    val localizedCities = stringArrayResource(R.array.city_list)
-
     NavHost(navController = navController, startDestination = "list") {
         composable("list") {
-            CityListScreen(viewModel) { index ->
-                navController.navigate("details/$index")
-            }
+            CityListScreen(viewModel) { index -> navController.navigate("details/$index") }
         }
         composable(
             "details/{cityIndex}",
             arguments = listOf(navArgument("cityIndex") { type = NavType.IntType })
         ) { backStack ->
             val index = backStack.arguments?.getInt("cityIndex") ?: 0
-            val apiName = viewModel.cities[index]
-            val displayName = localizedCities.getOrNull(index) ?: apiName
-            WeatherDetailScreen(apiName, displayName, viewModel) { navController.popBackStack() }
+            val apiName = viewModel.cities.getOrNull(index) ?: ""
+            WeatherDetailScreen(apiName, viewModel) { navController.popBackStack() }
         }
     }
 }
@@ -52,30 +44,97 @@ fun WeatherAppNavigation(viewModel: WeatherViewModel) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CityListScreen(viewModel: WeatherViewModel, onCityClick: (Int) -> Unit) {
-    val localizedCities = stringArrayResource(R.array.city_list)
+    var searchQuery by remember { mutableStateOf("") }
+    var isMenuExpanded by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text(text = stringResource(R.string.title_world_weather), fontWeight = FontWeight.Bold) }
+                title = { Text(stringResource(R.string.title_world_weather), fontWeight = FontWeight.Bold) }
             )
         }
     ) { padding ->
-        LazyColumn(modifier = Modifier.padding(padding).fillMaxSize()) {
-            itemsIndexed(viewModel.cities) { index, cityApiName ->
-                val data = viewModel.uiState[cityApiName]
-                val displayName = localizedCities.getOrNull(index) ?: cityApiName
+        Column(modifier = Modifier.padding(padding).fillMaxSize()) {
 
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(16.dp, 8.dp).clickable { onCityClick(index) },
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Row(Modifier.padding(20.dp).fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                        Text(text = displayName, fontSize = 20.sp)
-                        Text(
-                            text = if (data != null) "${data.current_weather.temperature}°C" else "--",
-                            fontSize = 24.sp, fontWeight = FontWeight.Bold
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    Column {
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = {
+                                searchQuery = it
+                                viewModel.searchCitySuggestions(it)
+                                isMenuExpanded = it.isNotEmpty()
+                            },
+                            label = { Text(stringResource(R.string.search_city_label)) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
                         )
+
+                        DropdownMenu(
+                            expanded = isMenuExpanded && viewModel.suggestions.value.isNotEmpty(),
+                            onDismissRequest = { isMenuExpanded = false },
+                            properties = PopupProperties(focusable = false),
+                            modifier = Modifier.fillMaxWidth(0.8f)
+                        ) {
+                            viewModel.suggestions.value.forEach { suggestion ->
+                                DropdownMenuItem(
+                                    text = { Text("${suggestion.name}, ${suggestion.country}") },
+                                    onClick = {
+                                        viewModel.addCity(suggestion.name)
+                                        searchQuery = ""
+                                        isMenuExpanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.width(8.dp))
+
+                Button(
+                    onClick = {
+                        if (searchQuery.isNotBlank()) {
+                            viewModel.addCity(searchQuery)
+                            searchQuery = ""
+                            isMenuExpanded = false
+                        }
+                    },
+                    modifier = Modifier.height(56.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    if (viewModel.isSearching) {
+                        CircularProgressIndicator(Modifier.size(24.dp), color = Color.White, strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Default.Add, contentDescription = null)
+                    }
+                }
+            }
+
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                itemsIndexed(viewModel.cities) { index, city ->
+                    val data = viewModel.uiState[city]
+                    Card(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp, 8.dp).clickable { onCityClick(index) },
+                        shape = RoundedCornerShape(16.dp)
+                    ) {
+                        Row(Modifier.padding(20.dp).fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(text = city, fontSize = 20.sp, fontWeight = FontWeight.Medium)
+                                Text(
+                                    text = if (data != null) "${data.current_weather.temperature}°C"
+                                    else stringResource(R.string.loading),
+                                    fontSize = 24.sp, fontWeight = FontWeight.Bold
+                                )
+                            }
+                            IconButton(onClick = { viewModel.removeCity(city) }) {
+                                Icon(Icons.Default.Delete, contentDescription = null, tint = Color.Red)
+                            }
+                        }
                     }
                 }
             }
@@ -85,36 +144,32 @@ fun CityListScreen(viewModel: WeatherViewModel, onCityClick: (Int) -> Unit) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WeatherDetailScreen(apiName: String, displayName: String, viewModel: WeatherViewModel, onBack: () -> Unit) {
+fun WeatherDetailScreen(apiName: String, viewModel: WeatherViewModel, onBack: () -> Unit) {
     val data = viewModel.uiState[apiName]
     val gradient = Brush.verticalGradient(listOf(Color(0xFF64B5F6), Color(0xFF1976D2)))
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(text = displayName, color = Color.White) },
+                title = { Text(text = apiName, color = Color.White) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.back_button), tint = Color.White)
-                    }
+                    IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, contentDescription = null, tint = Color.White) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent)
             )
-        },
-        containerColor = Color.Transparent
+        }
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().background(gradient).padding(padding)) {
             if (data != null) {
                 Column(modifier = Modifier.padding(24.dp)) {
                     Text(
-                        text = stringResource(id = R.string.current_temp, data.current_weather.temperature.toFloat()),
+                        stringResource(R.string.current_temp, data.current_weather.temperature),
                         color = Color.White,
-                        fontSize = 28.sp
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.height(32.dp))
-                    Text(text = stringResource(R.string.forecast_24h), color = Color.White, fontWeight = FontWeight.Bold)
-
-                    LazyRow(Modifier.padding(top = 16.dp)) {
+                    LazyRow {
                         items(24) { i ->
                             Card(
                                 modifier = Modifier.padding(end = 12.dp).width(110.dp),
@@ -125,12 +180,8 @@ fun WeatherDetailScreen(apiName: String, displayName: String, viewModel: Weather
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
-                                    Text(text = data.hourly.time[i].substring(11, 16), color = Color.White)
-                                    Text(text = "${data.hourly.temperature_2m[i]}°", color = Color.White, fontWeight = FontWeight.Bold)
-                                    Text(
-                                        text = stringResource(id = R.string.precipitation_label, data.hourly.precipitation_probability[i].toInt()),
-                                        color = Color(0xFFBBDEFB)
-                                    )
+                                    Text(data.hourly.time[i].substring(11, 16), color = Color.White)
+                                    Text("${data.hourly.temperature_2m[i]}°", color = Color.White, fontWeight = FontWeight.Bold)
                                 }
                             }
                         }
