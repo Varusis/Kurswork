@@ -1,3 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">weatherapp</string>
+    <string name="app_name">Weather App</string>
+    <string name="title_world_weather">World Weather</string>
+    <string name="forecast_24h">24-Hour Forecast</string>
+    <string name="current_temp">Currently: %1$.1f°C</string>
+    <string name="search_city_label">City name (min 3 chars)</string>
+    <string name="loading">Loading...</string>
+    <string name="precipitation_label">💧 %1$d%%</string>
+    <string name="back_button">Back</string>
 </resources>
