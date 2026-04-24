@@ -1,3 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">weatherapp</string>
+    <string name="app_name">Weather App</string>
+    <string name="title_world_weather">World Weather</string>
+    <string name="forecast_24h">24-Hour Forecast</string>
+    <string name="current_temp">Currently: %1$.1f°C</string>
+    <string name="precipitation_label">💧 %1$d%%</string>
+    <string name="back_button">Back</string>
+
+    <string-array name="city_list">
+        <item>Moscow</item>
+        <item>London</item>
+        <item>New York</item>
+        <item>Tokyo</item>
+        <item>Paris</item>
+        <item>Berlin</item>
+        <item>Dubai</item>
+        <item>Rome</item>
+        <item>Istanbul</item>
+    </string-array>
 </resources>
